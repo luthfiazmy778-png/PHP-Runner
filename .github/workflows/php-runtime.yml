@@ -1,4 +1,4 @@
-name: PHP Runtime Build
+name: PHP Runner Complete Build
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  runtime:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
 
@@ -21,16 +21,14 @@ jobs:
 
       - uses: android-actions/setup-android@v3
 
-      - name: Install NDK and dependencies
+      - name: Install NDK
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build git autoconf automake libtool pkg-config bison re2c libxml2-dev libssl-dev libcurl4-openssl-dev libsqlite3-dev libzip-dev xz-utils
+          yes | sdkmanager --licenses
           sdkmanager "ndk;27.2.12479018"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
-      - name: Build Android PHP runtime
+      - name: Build PHP Runtime
         run: |
-          set -euxo pipefail
           git clone --depth 1 https://github.com/swoole/swoole-cli.git /tmp/swoole-cli
           cd /tmp/swoole-cli
           composer install --no-interaction --prefer-dist
@@ -38,24 +36,25 @@ jobs:
           bash make.sh all-library
           bash make.sh config
           bash make.sh libphp
-          GLOBAL_PREFIX="$PWD/var/android-arm64-v8a/deps" bash sapi/scripts/package-php-runtime-layer.sh android-arm64-v8a
+          GLOBAL_PREFIX="$PWD/var/android-arm64-v8a/deps" \
+            bash sapi/scripts/package-php-runtime-layer.sh android-arm64-v8a
 
       - name: Build PHPX SDK
         run: |
-          set -euxo pipefail
           git clone --depth 1 https://github.com/swoole/phpx.git /tmp/phpx
-          mkdir -p /tmp/runtime
+          mkdir -p /tmp/runtime output
           ARCHIVE=$(find /tmp/swoole-cli/runtime-layer -name '*android-arm64-v8a*.tar.xz' -print -quit)
           test -n "$ARCHIVE"
           tar -xJf "$ARCHIVE" -C /tmp/runtime
           PREFIX=$(find /tmp/runtime -name manifest.json -print -quit | xargs dirname)
           test -f "$PREFIX/lib/libphp.a"
           /tmp/phpx/sdk/build-native.sh --prefix "$PREFIX" --target android-arm64-v8a --jobs 2
-          mkdir -p "$GITHUB_WORKSPACE/output"
           /tmp/phpx/sdk/package.sh --prefix "$PREFIX" --target android-arm64-v8a --output-dir "$GITHUB_WORKSPACE/output"
+          ls -lh output
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PHP-Runner-Android-ARM64-SDK
+          name: php-android-arm64-sdk
           path: output/*.tar.xz
           if-no-files-found: error
+          retention-days: 14
