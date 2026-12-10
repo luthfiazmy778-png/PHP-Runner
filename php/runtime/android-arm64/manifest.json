@@ -1,0 +1,10 @@
+{
+  "schema": "typephp-php-runtime-layer-v1",
+  "producer": "swoole/swoole-cli",
+  "producer_ref": "v6.2.5.0",
+  "producer_revision": "e891b2b38720c5879c9a2c7894384b9af7228de0",
+  "php_version": "8.4.27",
+  "swoole_version": "v6.2.5",
+  "target": "android-arm64-v8a",
+  "zts": true
+}

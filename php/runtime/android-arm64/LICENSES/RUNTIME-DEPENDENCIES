@@ -1,0 +1,6 @@
+License
+---------------------------------------------------------
+musl-libc: http://git.musl-libc.org/cgit/musl/tree/COPYRIGHT
+gmp: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+mpfr: https://www.gnu.org/licenses/lgpl-3.0.html
+php: https://github.com/php/php-src/blob/master/LICENSE

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b0e14">
+    <title>PHP Runner</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-shell">
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-icon"><i class="fa-brands fa-php"></i></div>
+            <div>
+                <strong>PHP Runner</strong>
+                <small>Local PHP environment</small>
+            </div>
+        </div>
+        <button class="icon-button" id="settingsButton" aria-label="Settings">
+            <i class="fa-solid fa-gear"></i>
+        </button>
+    </header>
+
+    <main class="main-content">
+        <section class="page active" id="homePage">
+            <div class="welcome-block">
+                <span class="eyebrow">DEVELOPMENT ENVIRONMENT</span>
+                <h1>Run your PHP projects.</h1>
+                <p>Manage your projects and prepare your local PHP environment.</p>
+            </div>
+
+            <section class="panel server-panel">
+                <div class="panel-heading">
+                    <div>
+                        <span class="eyebrow">LOCAL SERVER</span>
+                        <h2>Server Control</h2>
+                    </div>
+                    <span class="status-pill" id="serverStatus">
+                        <span class="status-dot"></span> Stopped
+                    </span>
+                </div>
+
+                <div class="server-address">
+                    <div>
+                        <small>LOCAL ADDRESS</small>
+                        <strong>http://127.0.0.1:8000</strong>
+                    </div>
+                    <button class="icon-button small" id="copyAddress" aria-label="Copy address">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+
+                <div class="server-actions">
+                    <button class="primary-button" id="startServer">
+                        <i class="fa-solid fa-play"></i> Start Server
+                    </button>
+                    <button class="secondary-button" id="stopServer" disabled>
+                        <i class="fa-solid fa-stop"></i> Stop
+                    </button>
+                </div>
+
+                <div class="server-meta">
+                    <div><span>PHP Runtime</span><strong id="runtimeVersion">Not installed</strong></div>
+                    <div><span>Port</span><strong>8000</strong></div>
+                </div>
+                <p class="notice-line" id="runtimeNotice">
+                    <i class="fa-solid fa-circle-info"></i>
+                    PHP runtime is not connected yet.
+                </p>
+            </section>
+
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <span class="eyebrow">WORKSPACE</span>
+                        <h2>Active Project</h2>
+                    </div>
+                    <button class="text-button" data-page="projectsPage">Manage <i class="fa-solid fa-arrow-right"></i></button>
+                </div>
+                <div class="active-project" id="homeProject">
+                    <div class="project-icon"><i class="fa-solid fa-folder-open"></i></div>
+                    <div class="project-info">
+                        <strong id="projectName">No project selected</strong>
+                        <small id="projectPath">Choose a project folder to get started.</small>
+                    </div>
+                </div>
+                <button class="secondary-button full-button" id="homeSelectProject">
+                    <i class="fa-solid fa-folder-plus"></i> Select Project Folder
+                </button>
+            </section>
+
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <span class="eyebrow">ACTIVITY</span>
+                        <h2>Server Activity</h2>
+                    </div>
+                    <button class="text-button" id="clearLogs">Clear</button>
+                </div>
+                <div class="console-output" id="activityLog">
+                    <div class="log-entry"><span class="log-time">SYSTEM</span> PHP Runner is ready.</div>
+                </div>
+            </section>
+        </section>
+
+        <section class="page" id="projectsPage">
+            <div class="page-heading">
+                <div>
+                    <span class="eyebrow">WORKSPACE</span>
+                    <h1>Project Manager</h1>
+                    <p>Browse and organize your PHP project files.</p>
+                </div>
+                <button class="primary-button compact" id="selectProject">
+                    <i class="fa-solid fa-folder-plus"></i> Add Project
+                </button>
+            </div>
+
+            <section class="project-overview panel">
+                <div class="overview-main">
+                    <div class="project-icon large"><i class="fa-solid fa-folder-tree"></i></div>
+                    <div class="project-info">
+                        <span class="eyebrow">CURRENT PROJECT</span>
+                        <h2 id="managerProjectName">No project selected</h2>
+                        <small id="managerProjectPath">Select a folder from device storage.</small>
+                    </div>
+                </div>
+                <div class="project-stats">
+                    <div><strong id="fileCount">0</strong><span>Files</span></div>
+                    <div><strong id="folderCount">0</strong><span>Folders</span></div>
+                    <div><strong id="projectSize">—</strong><span>Visible size</span></div>
+                </div>
+                <div class="project-tools">
+                    <button class="secondary-button" id="changeProject">
+                        <i class="fa-solid fa-folder-open"></i> Change Folder
+                    </button>
+                    <button class="icon-button" id="refreshFiles" aria-label="Refresh">
+                        <i class="fa-solid fa-rotate"></i>
+                    </button>
+                </div>
+            </section>
+
+            <section class="panel file-manager-panel">
+                <div class="file-toolbar">
+                    <div class="breadcrumb" id="breadcrumbs">
+                        <span class="crumb muted">No project</span>
+                    </div>
+                    <div class="file-controls">
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input id="fileSearch" type="search" placeholder="Search files and folders">
+                            <button id="clearSearch" aria-label="Clear search"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                        <select id="fileSort" aria-label="Sort files">
+                            <option value="name">Name</option>
+                            <option value="type">File type</option>
+                            <option value="size">File size</option>
+                            <option value="modified">Last modified</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="project-detection" id="projectDetection">
+                    <div class="detection-icon"><i class="fa-solid fa-code"></i></div>
+                    <div>
+                        <strong>Project analysis</strong>
+                        <p>Select a project folder to analyze its structure.</p>
+                    </div>
+                </div>
+
+                <div class="file-list-heading">
+                    <span>Name</span><span>Size</span><span>Type</span>
+                </div>
+                <div class="file-list" id="fileList">
+                    <div class="empty-state">
+                        <i class="fa-solid fa-folder-open"></i>
+                        <strong>Your workspace is empty</strong>
+                        <p>Select a project folder to view its files.</p>
+                        <button class="primary-button" id="emptySelectProject">
+                            <i class="fa-solid fa-folder-plus"></i> Select Project
+                        </button>
+                    </div>
+                </div>
+                <div class="file-footer" id="fileFooter">No folder opened</div>
+            </section>
+        </section>
+
+        <section class="page" id="terminalPage">
+            <div class="page-heading">
+                <div><span class="eyebrow">TOOLS</span><h1>Terminal</h1><p>Runtime console will be available when PHP is installed.</p></div>
+            </div>
+            <section class="panel terminal-placeholder">
+                <i class="fa-solid fa-terminal"></i>
+                <h2>Terminal unavailable</h2>
+                <p>The embedded PHP runtime has not been connected yet.</p>
+            </section>
+        </section>
+
+        <section class="page" id="settingsPage">
+            <div class="page-heading">
+                <div><span class="eyebrow">PREFERENCES</span><h1>Settings</h1><p>PHP Runner configuration.</p></div>
+            </div>
+            <section class="panel settings-list">
+                <div class="setting-row">
+                    <div><strong>Application</strong><small>PHP Runner</small></div>
+                    <span>Version 1.0.0</span>
+                </div>
+                <div class="setting-row">
+                    <div><strong>Default server port</strong><small>Local development server</small></div>
+                    <span>8000</span>
+                </div>
+                <div class="setting-row">
+                    <div><strong>Project access</strong><small>Android folder permission</small></div>
+                    <span>Storage Access Framework</span>
+                </div>
+                <button class="danger-button" id="removeProject">
+                    <i class="fa-solid fa-link-slash"></i> Disconnect Current Project
+                </button>
+            </section>
+        </section>
+    </main>
+
+    <nav class="bottom-nav">
+        <button class="nav-item active" data-page="homePage"><i class="fa-solid fa-house"></i><span>Home</span></button>
+        <button class="nav-item" data-page="projectsPage"><i class="fa-solid fa-folder-tree"></i><span>Projects</span></button>
+        <button class="nav-item" data-page="terminalPage"><i class="fa-solid fa-terminal"></i><span>Terminal</span></button>
+        <button class="nav-item" data-page="settingsPage"><i class="fa-solid fa-gear"></i><span>Settings</span></button>
+    </nav>
+</div>
+<script src="js/app.js"></script>
+</body>
+</html>
