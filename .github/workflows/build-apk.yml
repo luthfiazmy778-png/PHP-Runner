@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
@@ -14,6 +15,24 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Download PHP Runtime
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          workflow: php-runtime.yml
+          workflow_conclusion: success
+          branch: main
+          name: php-android-arm64-runtime
+          path: /tmp/php-runtime
+
+      - name: Extract PHP Runtime
+        run: |
+          mkdir -p php/runtime/android-arm64
+          ARCHIVE=$(find /tmp/php-runtime -name '*.tar.xz' -print -quit)
+          test -n "$ARCHIVE"
+          tar -xJf "$ARCHIVE" -C php/runtime/android-arm64
+          find php/runtime/android-arm64 -name libphp.a
 
       - uses: actions/setup-java@v4
         with:
@@ -24,7 +43,7 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Generate Gradle Wrapper
+      - name: Generate Wrapper
         run: |
           gradle wrapper --gradle-version 8.10.2
           chmod +x gradlew
@@ -34,6 +53,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PHP-Runner-debug-apk
+          name: PHP-Runner-APK
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
