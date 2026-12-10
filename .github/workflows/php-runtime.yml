@@ -1,4 +1,4 @@
-name: PHP Runner Complete Build
+name: PHP Runtime Build
 
 on:
   workflow_dispatch:
@@ -9,52 +9,22 @@ permissions:
 jobs:
   runtime:
     runs-on: ubuntu-24.04
-    timeout-minutes: 360
-
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          tools: composer
-
-      - uses: android-actions/setup-android@v3
-
-      - name: Install NDK
+      - name: Download PHP Runtime ARM64
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "ndk;27.2.12479018"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          mkdir -p output
+          curl -fL \
+            "https://github.com/swoole/swoole-cli/releases/download/v6.2.5.0/php-runtime-layer_swoole-cli-v6.2.5.0_php8.4.27_android-arm64-v8a.tar.xz" \
+            -o output/php-runtime-android-arm64.tar.xz
 
-      - name: Build PHP Runtime
+      - name: Verify Runtime
         run: |
-          git clone --depth 1 https://github.com/swoole/swoole-cli.git /tmp/swoole-cli
-          cd /tmp/swoole-cli
-          composer install --no-interaction --prefer-dist
-          php prepare.php @android-arm64-v8a --with-parallel-jobs=2
-          bash make.sh all-library
-          bash make.sh config
-          bash make.sh libphp
-          GLOBAL_PREFIX="$PWD/var/android-arm64-v8a/deps" \
-            bash sapi/scripts/package-php-runtime-layer.sh android-arm64-v8a
-
-      - name: Build PHPX SDK
-        run: |
-          git clone --depth 1 https://github.com/swoole/phpx.git /tmp/phpx
-          mkdir -p /tmp/runtime output
-          ARCHIVE=$(find /tmp/swoole-cli/runtime-layer -name '*android-arm64-v8a*.tar.xz' -print -quit)
-          test -n "$ARCHIVE"
-          tar -xJf "$ARCHIVE" -C /tmp/runtime
-          PREFIX=$(find /tmp/runtime -name manifest.json -print -quit | xargs dirname)
-          test -f "$PREFIX/lib/libphp.a"
-          /tmp/phpx/sdk/build-native.sh --prefix "$PREFIX" --target android-arm64-v8a --jobs 2
-          /tmp/phpx/sdk/package.sh --prefix "$PREFIX" --target android-arm64-v8a --output-dir "$GITHUB_WORKSPACE/output"
-          ls -lh output
+          echo "bac95cd912df4243cc73f589c92efeea55a837f962e058580567dd6a1574f305  output/php-runtime-android-arm64.tar.xz" | sha256sum -c
+          mkdir extracted
+          tar -xJf output/php-runtime-android-arm64.tar.xz -C extracted
+          find extracted -name libphp.a -print -quit | grep .
 
       - uses: actions/upload-artifact@v4
         with:
-          name: php-android-arm64-sdk
-          path: output/*.tar.xz
-          if-no-files-found: error
-          retention-days: 14
+          name: php-android-arm64-runtime
+          path: output/php-runtime-android-arm64.tar.xz
