@@ -1,4 +1,4 @@
-name: PHP Runner - Final Android Runtime SDK
+name: PHP Runtime Build
 
 on:
   workflow_dispatch:
@@ -12,96 +12,55 @@ jobs:
     timeout-minutes: 360
 
     steps:
-      - name: Checkout PHP Runner
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Install PHP build environment
-        uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
           extensions: curl, json, posix
           tools: composer
 
-      - name: Install Android NDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
 
-      - name: Configure Android NDK
+      - name: Install NDK
         run: |
           sdkmanager "ndk;27.2.12479018"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
-      - name: Install build dependencies
+      - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            build-essential cmake ninja-build git \
-            autoconf automake libtool pkg-config \
-            bison re2c libxml2-dev libssl-dev \
-            libcurl4-openssl-dev libsqlite3-dev \
-            libzip-dev xz-utils
+          sudo apt-get install -y build-essential cmake ninja-build git autoconf automake libtool pkg-config bison re2c libxml2-dev libssl-dev libcurl4-openssl-dev libsqlite3-dev libzip-dev xz-utils
 
-      - name: Build Android PHP Runtime Layer
+      - name: Build PHP runtime
         run: |
-          git clone --depth 1 \
-            https://github.com/swoole/swoole-cli.git \
-            /tmp/swoole-cli
-
+          set -euxo pipefail
+          git clone --depth 1 https://github.com/swoole/swoole-cli.git /tmp/swoole-cli
           cd /tmp/swoole-cli
-
           composer install --no-interaction --prefer-dist
-
-          php prepare.php @android-arm64-v8a \
-            --with-parallel-jobs=2
-
+          php prepare.php @android-arm64-v8a --with-parallel-jobs=2
           bash make.sh all-library
           bash make.sh config
           bash make.sh libphp
+          GLOBAL_PREFIX="$PWD/var/android-arm64-v8a/deps" bash sapi/scripts/package-php-runtime-layer.sh android-arm64-v8a
+          find runtime-layer -type f -name '*.tar.xz' -print
 
-          GLOBAL_PREFIX="$PWD/var/android-arm64-v8a/deps" \
-            bash sapi/scripts/package-php-runtime-layer.sh \
-            android-arm64-v8a
-
-      - name: Assemble PHPX Android SDK
+      - name: Build PHPX SDK
         run: |
-          git clone --depth 1 \
-            https://github.com/swoole/phpx.git \
-            /tmp/phpx
-
-          mkdir -p /tmp/runtime-unpack
-
-          ARCHIVE=$(find /tmp/swoole-cli/runtime-layer \
-            -name '*android-arm64-v8a*.tar.xz' \
-            -print -quit)
-
-          if [ -z "$ARCHIVE" ]; then
-            echo "Android PHP Runtime Layer archive not found."
-            exit 1
-          fi
-
-          tar -xJf "$ARCHIVE" -C /tmp/runtime-unpack
-
-          MANIFEST=$(find /tmp/runtime-unpack \
-            -name manifest.json -print -quit)
-
-          if [ -z "$MANIFEST" ]; then
-            echo "Runtime manifest missing."
-            exit 1
-          fi
-
+          set -euxo pipefail
+          git clone --depth 1 https://github.com/swoole/phpx.git /tmp/phpx
+          mkdir -p /tmp/runtime
+          ARCHIVE=$(find /tmp/swoole-cli/runtime-layer -name '*android-arm64-v8a*.tar.xz' -print -quit)
+          test -n "$ARCHIVE"
+          tar -xJf "$ARCHIVE" -C /tmp/runtime
+          MANIFEST=$(find /tmp/runtime -name manifest.json -print -quit)
+          test -n "$MANIFEST"
           PREFIX=$(dirname "$MANIFEST")
+          /tmp/phpx/sdk/build-native.sh --prefix "$PREFIX" --target android-arm64-v8a --jobs 2
+          /tmp/phpx/sdk/package.sh --prefix "$PREFIX" --target android-arm64-v8a --output-dir "$GITHUB_WORKSPACE/output"
 
-          /tmp/phpx/sdk/build-native.sh \
-            --prefix "$PREFIX" \
-            --target android-arm64-v8a \
-            --jobs 2
-
-          /tmp/phpx/sdk/package.sh \
-            --prefix "$PREFIX" \
-            --target android-arm64-v8a \
-            --output-dir "$GITHUB_WORKSPACE/output"
-
-      - name: Upload final Android PHP SDK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: PHP-Runner-Android-ARM64-SDK
           path: output/*.tar.xz
